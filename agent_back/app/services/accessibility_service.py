@@ -20,8 +20,24 @@ MOBILITY_ASSISTED = "assisted"
 VALID_MOBILITY = (MOBILITY_FREE, MOBILITY_LIMITED, MOBILITY_ASSISTED)
 
 # 成色文案（item.condition_level 的口语化映射，按语言）
-_CONDITION_TEXT = {0: "全新", 1: "九成新", 2: "八成新", 3: "有使用痕迹"}
-_CONDITION_TEXT_EN = {0: "brand new", 1: "90% new", 2: "80% new", 3: "gently used"}
+# 口径与 app/core/constants.py RECYCLE_ESTIMATE_POINTS、recognition_service 提示词一致：
+# 0=未填写，5=全新（数字越大越新）。
+_CONDITION_TEXT = {
+    0: "未填写",
+    1: "磨损明显",
+    2: "使用痕迹较重",
+    3: "有明显使用痕迹",
+    4: "轻微使用痕迹",
+    5: "全新",
+}
+_CONDITION_TEXT_EN = {
+    0: "unspecified",
+    1: "heavily worn",
+    2: "noticeably used",
+    3: "moderately used",
+    4: "lightly used",
+    5: "brand new",
+}
 
 # 语音标签提示词：物品名+成色+颜色+特征，一句话
 _VOICE_LABEL_PROMPT = (

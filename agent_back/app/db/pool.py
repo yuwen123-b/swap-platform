@@ -223,6 +223,41 @@ def ensure_notification_columns() -> None:
                            "notify_system TINYINT NOT NULL DEFAULT 1 COMMENT '系统公告：0关 1开'")
 
 
+def ensure_rag_columns() -> None:
+    """幂等迁移：ai_log 补齐轻量 RAG 的 4 个追踪列。
+
+    为什么不放 sql/*.sql：initialize_schema 每次启动全量执行且无 try/except，
+    ALTER TABLE ADD COLUMN 非幂等，第二次启动会因 Duplicate column 让后端起不来；
+    沿用 _ensure_column（information_schema.COLUMNS 判断），与项目其余迁移一致。
+
+    异常处理采用「吞异常不阻断」风格（同 ensure_recycle_tables / ensure_demand_table）：
+    每列单独 try/except，失败时记录具体列名与异常类型，不让单列失败阻断服务启动。
+    现有 status/duration_ms/error_msg 语义不变，只追加新列、不修改旧列。
+    """
+    rag_columns = (
+        ("rag_status", "rag_status VARCHAR(16) NOT NULL DEFAULT 'disabled' COMMENT 'RAG状态：disabled/skipped/hit/miss/timeout/error'"),
+        ("rag_duration_ms", "rag_duration_ms INT DEFAULT NULL COMMENT 'RAG检索总耗时毫秒'"),
+        ("rag_chunk_ids", "rag_chunk_ids JSON NULL COMMENT '命中块ID与分数JSON'"),
+        ("rag_detail", "rag_detail TEXT NULL COMMENT 'RAG详情：截断/超时/未命中原因'"),
+    )
+    try:
+        with connection() as conn:
+            with conn.cursor() as cursor:
+                for column, ddl in rag_columns:
+                    try:
+                        _ensure_column(cursor, "ai_log", column, ddl)
+                    except Exception as exc:  # noqa: BLE001 — 单列失败不阻断其余列
+                        logger.error(
+                            "ai_log 补列 %s 失败（%s）：%s",
+                            column, type(exc).__name__, exc, exc_info=True,
+                        )
+    except Exception as exc:  # noqa: BLE001 — 整体失败也不阻断服务启动
+        logger.error(
+            "ai_log RAG 列初始化整体失败（%s）：%s",
+            type(exc).__name__, exc, exc_info=True,
+        )
+
+
 # 积分/碳减排规则的默认值：(config_key, config_value, description)
 # 键名与 app/services/points_service.py 的 RULE_* 常量、admin/points.py 的 RULE_KEYS 对齐；
 # 数值与 points_service 的 DEFAULT_* 常量同值——这里不 import services 层，

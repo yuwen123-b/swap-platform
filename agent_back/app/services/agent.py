@@ -18,6 +18,7 @@ from app.services import dashscope
 from app.services import item_query_service
 from app.services import mcp_client
 from app.services import points_service
+from app.services import rag_service
 
 logger = logging.getLogger(__name__)
 
@@ -34,6 +35,24 @@ SYSTEM_PROMPT = (
     "5. 无关问题礼貌地引导回平台话题。"
     "\n\n禁止输出以下模板话术（会让用户觉得你在敷衍）："
     "- '建议您打开平台首页...' / '可以上传自己的闲置物品...' / '交换成功后记得在平台确认完成...' / '可以获得积分奖励哦~'"
+)
+
+# 数值纪律（第 3A 步剥离的通用指令段核心，本轮并入）：全分支生效的最高优先级约束。
+# 背景：SYSTEM_PROMPT 之后还会拼接 PLATFORM_OVERVIEW / build_points_rules_block，
+# 其中含有「+10 积分」「+20 积分」「5kg」「纸巾约 30 积分」等示例数值。若不加约束，
+# 模型会把这些口径说明当成确切数字复述，看起来像「编造知识库里没有的数字」，是答辩风险点。
+# 本段紧跟 build_points_rules_block 之后（见 _base_system_prompt），以更高优先级覆盖上文示例数字：
+# 回答只允许引用【知识库参考】明确给出的数字，或工具实时返回的数值；知识库只给规则时只说规则。
+NUMERIC_DISCIPLINE_DIRECTIVE = (
+    "\n\n【数值纪律 · 最高优先级 · 全分支生效】"
+    "1. 积分、余额、等级、碳减排等一切数值，只允许两个来源："
+    "①检索到的知识库参考内容中明确写出的数字；②工具实时查询返回的数值（如 get_points_balance 返回的余额与等级）。"
+    "2. 若知识库参考内容只给出规则、未给出具体数字（例如写的是「数值由系统配置决定」），"
+    "则回答时只说明规则与获取途径，绝不自行编造或套用任何具体数字。"
+    "3. 严禁在回答中给出类似「+10 积分」「+20 积分」「5kg」这类未在知识库参考内容中明确出现的数字——"
+    "提示词其他段落出现的积分规则、示例数值或问答口径中的数字，只是内部口径说明，"
+    "不是可回答用户的确切数字；本条优先级高于上文所有数字示例。"
+    "4. 碳减排量与积分是两套完全独立的口径，必须明确区分，不可互相换算、不可相加。"
 )
 
 # 英文模式追加的语言指令（用户要求：目标语言为 English 时全程英文，禁止中文）
@@ -61,21 +80,57 @@ def _read_effective_rules() -> dict:
         }
 
 
-def _base_system_prompt(is_en: bool) -> str:
-    """拼装基础系统提示词：角色语气（原文未改） + 平台知识 + 实时积分规则 + 范围协调句。
+def _rag_prompt_block(rag_result: dict | None) -> str:
+    """把 retrieve() 的 hits 拼成【知识库参考】段；非 hit / hits 空一律返回空串。
+
+    - 每条加 [category] 前缀，便于演示时看出知识来源；
+    - 单块超 rag_max_chunk_chars 截断该块；
+    - 总长超 rag_max_prompt_chars 截断并在末尾加「（知识库参考已截断）」。
+    miss/timeout/error/disabled 不拼接、不报错，主流程照常。
+    """
+    if not rag_result or rag_result.get("status") != "hit":
+        return ""
+    hits = rag_result.get("hits") or []
+    if not hits:
+        return ""
+    max_total = settings.rag_max_prompt_chars
+    max_chunk = settings.rag_max_chunk_chars
+    suffix = "（知识库参考已截断）"
+    parts = []
+    for hit in hits:
+        content = hit.get("content") or ""
+        if len(content) > max_chunk:
+            content = content[:max_chunk]
+        parts.append(f"[{hit.get('category', '')}] {content}")
+    block = "【知识库参考】\n" + "\n".join(parts)
+    if len(block) > max_total:
+        block = block[: max_total - len(suffix)] + suffix
+    return block
+
+
+def _base_system_prompt(is_en: bool, rag_block: str = "") -> str:
+    """拼装基础系统提示词：角色语气（原文未改） + 平台知识 + RAG 知识库参考 + 实时积分规则 + 范围协调句。
 
     平台知识必须对**所有**分支生效。本次修复的根因之一是：
     「用旧书换商家服务怎么兑换」不含任何物品查询关键词，会落到「普通对话」分支，
     而该分支的 system prompt 恰好只有输出约束、零平台功能描述，
     模型唯一能给出的回答就是「我这边没有相关数据」——不是拒答，是提示词真空。
 
-    顺序说明：EN_LANGUAGE_DIRECTIVE 放最后，确保「必须用英文回答」压过
-    中文的平台知识片段（该指令仅在 lang='en' 时非空）。
+    rag_block：RAG 检索出的【知识库参考】段，插在平台概览之后、实时积分规则之前；
+    为空串（disabled/miss/timeout/error/hits 空）时不改变原有 prompt 结构。
+
+    顺序说明：NUMERIC_DISCIPLINE_DIRECTIVE 紧跟 build_points_rules_block（示例数字来源）之后，
+    以更高优先级覆盖上文「+10/+20/5kg」等示例数值，杜绝模型照抄成编造数字；
+    SCOPE_NOTICE 仍置于平台知识块最后（收尾契约，见 test_scope_notice_closes_the_platform_block）；
+    EN_LANGUAGE_DIRECTIVE 放最后，确保「必须用英文回答」压过中文的平台知识片段
+    （该指令仅在 lang='en' 时非空）。本函数被所有分支共用，故数值纪律全分支生效。
     """
     return (
         SYSTEM_PROMPT
         + PLATFORM_OVERVIEW
+        + rag_block
         + build_points_rules_block(_read_effective_rules())
+        + NUMERIC_DISCIPLINE_DIRECTIVE  # 数值纪律紧跟示例数字之后予以压制；SCOPE_NOTICE 仍收尾（第 3A 步通用指令段并入）
         + SCOPE_NOTICE
         + (EN_LANGUAGE_DIRECTIVE if is_en else "")
     )
@@ -511,19 +566,37 @@ def mock_reply(question: str) -> str:
     )
 
 
-def stream_tokens(question: str, lang: str = "zh", user_id: int | None = None) -> Iterator[str]:
+def stream_tokens(question: str, lang: str = "zh", user_id: int | None = None,
+                  rag_trace: dict | None = None) -> Iterator[str]:
     """流式产出回答；LLM 未配置或首包前失败时回退演示回复。lang 支持 'zh'/'en'。
 
     优先级：平台数据查询（物品 + 商家/积分，走内部数据库）> 高德地图 MCP > 图表 MCP > 普通流式对话。
     各分支失败时自动降级到普通流式对话，保证对话不中断。
     user_id 用于从用户档案读取位置注入 system prompt（附近物品查询依赖），
     以及 get_points_balance 工具（积分只查当前提问用户）。
+    rag_trace：可选 dict，仅用于把 RAG 检索结果传出给调用方（ai.py 落 ai_log），
+    不影响任何行为；key：rag_result=retrieve() 原始返回，injected=知识库参考是否实际注入。
     """
     is_en = lang == "en"
+    # RAG 知识库检索：开始时调一次（retrieve 内部已处理 disabled/miss/timeout/error，
+    # 任何结果都不阻断主流程）；仅普通对话分支把【知识库参考】拼进 system prompt，
+    # 物品查询/地图/图表三个工具分支的 prompt 保持原样，避免干扰工具调用。
+    rag_result = rag_service.retrieve(question)
+    rag_block = _rag_prompt_block(rag_result)
+    if rag_trace is not None:  # 只传 trace，不改逻辑（第 6/7 步）
+        rag_trace["rag_result"] = rag_result
+        rag_trace["injected"] = False  # 仅普通对话分支实际注入时置 True
+        rag_trace["branch"] = "chat"   # 默认普通对话；工具分支进入时改为 tool
+
+    def _set_branch(name: str) -> None:
+        if rag_trace is not None:
+            rag_trace["branch"] = name
+
     if dashscope.has_key():
         # 物品查询意图（最高优先级）→ 调内部 search_items / find_nearby_items
         if _is_item_query_request(question):
             try:
+                _set_branch("tool")
                 emitted_item = False
                 for token in _stream_item_query_response(question, is_en, user_id):
                     emitted_item = True
@@ -537,6 +610,7 @@ def stream_tokens(question: str, lang: str = "zh", user_id: int | None = None) -
         # 地图意图 + 高德 MCP 已配置 → 尝试 amap 工具调用路径
         if mcp_client.is_amap_configured() and _is_amap_request(question):
             try:
+                _set_branch("tool")
                 emitted_amap = False
                 for token in _stream_amap_response(question, is_en):
                     emitted_amap = True
@@ -550,6 +624,7 @@ def stream_tokens(question: str, lang: str = "zh", user_id: int | None = None) -
         # 图表意图 + 图表 MCP 已配置 → 尝试图表工具调用路径
         if mcp_client.is_configured() and _is_chart_request(question):
             try:
+                _set_branch("tool")
                 emitted_chart = False
                 for token in _stream_chart_response(question, is_en):
                     emitted_chart = True
@@ -560,13 +635,18 @@ def stream_tokens(question: str, lang: str = "zh", user_id: int | None = None) -
                     yield "\n\n（图表生成中断，请重试）"
                     return
                 # 失败降级到普通流式对话
+        _set_branch("chat")  # 未走成工具分支（或全部降级）→ 按普通对话记录
         emitted = False
         try:
             messages = [
-                {"role": "system", "content": _base_system_prompt(is_en)},
+                {"role": "system", "content": _base_system_prompt(is_en, rag_block)},
                 {"role": "user", "content": question},
             ]
             for token in dashscope.chat_stream(messages):
+                if not emitted and rag_block and rag_trace is not None:
+                    # 首个 token 实际产出后才标「已注入」：chat_stream 首包前失败
+                    # 降级 mock 回复时，知识库参考实际未生效，trace 必须如实记录。
+                    rag_trace["injected"] = True
                 emitted = True
                 yield token
             return

@@ -61,7 +61,7 @@ def test_voice_label_fallback_on_llm_failure(monkeypatch):
         raise RuntimeError("LLM 不可用")
 
     monkeypatch.setattr("app.services.accessibility_service.llm_client.chat_text", boom)
-    assert accessibility_service.generate_voice_label(5) == "美的电饭煲，九成新"
+    assert accessibility_service.generate_voice_label(5) == "美的电饭煲，磨损明显"
 
 
 def test_match_handover_limited_excludes_self_pickup(monkeypatch):

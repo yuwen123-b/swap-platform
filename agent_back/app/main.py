@@ -36,6 +36,7 @@ from app.db.pool import (
     ensure_points_log_columns,
     ensure_points_log_unique_index,
     ensure_points_rules,
+    ensure_rag_columns,
     ensure_recycle_tables,
     initialize_schema,
 )
@@ -145,6 +146,8 @@ def startup() -> None:
     ensure_merchant_seed()
     # 平台回收（二期）：2 张新表 + item 补 accept_points / recycle_status（幂等）
     ensure_recycle_tables()
+    # 轻量 RAG：ai_log 补 4 个追踪列（幂等，老库自愈；吞异常不阻断启动）
+    ensure_rag_columns()
 
 
 @app.on_event("startup")

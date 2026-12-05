@@ -10,7 +10,7 @@ WORKDIR /app
 
 # 先只拷依赖清单再安装：利用 Docker 层缓存，代码变更不触发重装依赖
 COPY requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
 
 # app/ 是代码；sql/ 必须一起拷贝——initialize_schema 每次启动都会读取
 # 项目根目录 sql/*.sql 建表与做幂等迁移（app/db/pool.py 的 SQL_DIR 指向 parents[2]/sql）

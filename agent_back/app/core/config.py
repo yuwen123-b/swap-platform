@@ -91,6 +91,29 @@ class Settings(BaseSettings):
     mcp_amap_url: str = ""
     # 智能体助手对外名称（改名只需改 .env 的 AGENT_NAME，代码无需改动）
     agent_name: str = "邻里通"
+    # ===== 轻量检索增强 RAG（可插拔：keyword 默认；embedding 仅预留接口）=====
+    # 总开关。关闭时完全跳过检索，直接使用 sys_config 实时规则 + 固定 FAQ。
+    rag_enabled: bool = True
+    # keyword：jieba 分词 + BM25，无 jieba 时纯 Python 字符二元组降级
+    # embedding：预留分支，默认不启用，不发起任何网络请求
+    rag_retriever: str = "keyword"
+    rag_top_k: int = 3
+    rag_candidate_limit: int = 500  # 检索 SQL 的 LIMIT，避免全表加载
+    rag_timeout_seconds: float = 8.0  # 单次检索总耗时硬上限
+    # 阈值针对归一化分：normalized = raw / max(候选 raw)，非 BM25 原始分
+    rag_score_threshold: float = 0.55
+    # 切块：先按知识条目切；长条目再按 250 字 / 重叠 50 字切；短 FAQ 不硬切
+    rag_chunk_size: int = 250
+    rag_chunk_overlap: int = 50
+    # Prompt 注入限长：Top-3 合计 ≤1000 字，单块 ≤300 字，超出截断并写 rag_detail
+    rag_max_prompt_chars: int = 1000
+    rag_max_chunk_chars: int = 300
+    # 索引与查询共用同一分词逻辑；jieba 不可用自动降级 char_ngram
+    rag_tokenizer: str = "jieba"
+    # embedding 预留：keyword 模式下不读取、不校验；dim=0 为合法值
+    rag_embedding_dim: int = 0
+    rag_embedding_model: str = ""
+    rag_embedding_api_url: str = ""
     db_connect_timeout: int = 5
     # 管理端配置
     admin_token_expire_minutes: int = 1440

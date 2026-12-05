@@ -1,0 +1,812 @@
+{
+  "thresholds": {
+    "0.45": {
+      "hit": 16,
+      "miss": 8,
+      "false_hit": 2,
+      "acc": 0.6666666666666666
+    },
+    "0.5": {
+      "hit": 16,
+      "miss": 8,
+      "false_hit": 2,
+      "acc": 0.6666666666666666
+    },
+    "0.55": {
+      "hit": 16,
+      "miss": 8,
+      "false_hit": 2,
+      "acc": 0.6666666666666666
+    },
+    "0.6": {
+      "hit": 16,
+      "miss": 8,
+      "false_hit": 2,
+      "acc": 0.6666666666666666
+    },
+    "0.65": {
+      "hit": 16,
+      "miss": 8,
+      "false_hit": 2,
+      "acc": 0.6666666666666666
+    },
+    "0.7": {
+      "hit": 16,
+      "miss": 8,
+      "false_hit": 2,
+      "acc": 0.6666666666666666
+    },
+    "0.75": {
+      "hit": 16,
+      "miss": 8,
+      "false_hit": 2,
+      "acc": 0.6666666666666666
+    }
+  },
+  "details": [
+    {
+      "question": "在这个平台积分有哪些赚取途径",
+      "expected": "points_earn_channels",
+      "positive": true,
+      "status": "hit",
+      "detail": "",
+      "top3": [
+        {
+          "chunk_id": 1,
+          "key": "points_earn_channels",
+          "normalized": 1.0,
+          "raw": 5.8808
+        },
+        {
+          "chunk_id": 14,
+          "key": "carbon_view_and_rule",
+          "normalized": 0.1597,
+          "raw": 0.9392
+        },
+        {
+          "chunk_id": 17,
+          "key": "faq_cancel_exchange",
+          "normalized": 0.1561,
+          "raw": 0.9179
+        }
+      ],
+      "top1_ok": true
+    },
+    {
+      "question": "为什么我发布物品了积分还没到账",
+      "expected": "points_audit_timing",
+      "positive": true,
+      "status": "hit",
+      "detail": "",
+      "top3": [
+        {
+          "chunk_id": 2,
+          "key": "points_audit_timing",
+          "normalized": 1.0,
+          "raw": 3.5481
+        },
+        {
+          "chunk_id": 5,
+          "key": "points_recycle_instant",
+          "normalized": 0.9793,
+          "raw": 3.4745
+        },
+        {
+          "chunk_id": 1,
+          "key": "points_earn_channels",
+          "normalized": 0.9112,
+          "raw": 3.2331
+        }
+      ],
+      "top1_ok": true
+    },
+    {
+      "question": "兑换的核销码过期了积分会退吗",
+      "expected": "points_deduct_and_expire",
+      "positive": true,
+      "status": "hit",
+      "detail": "",
+      "top3": [
+        {
+          "chunk_id": 3,
+          "key": "points_deduct_and_expire",
+          "normalized": 1.0,
+          "raw": 6.8445
+        },
+        {
+          "chunk_id": 22,
+          "key": "merchant_verify_flow",
+          "normalized": 0.9951,
+          "raw": 6.8108
+        },
+        {
+          "chunk_id": 5,
+          "key": "points_recycle_instant",
+          "normalized": 0.4878,
+          "raw": 3.3389
+        }
+      ],
+      "top1_ok": true
+    },
+    {
+      "question": "我怎么查看自己的积分余额和等级",
+      "expected": "points_level_and_balance",
+      "positive": true,
+      "status": "hit",
+      "detail": "",
+      "top3": [
+        {
+          "chunk_id": 19,
+          "key": "faq_my_item_not_visible",
+          "normalized": 1.0,
+          "raw": 9.6296
+        },
+        {
+          "chunk_id": 4,
+          "key": "points_level_and_balance",
+          "normalized": 0.7298,
+          "raw": 7.0274
+        },
+        {
+          "chunk_id": 5,
+          "key": "points_recycle_instant",
+          "normalized": 0.5699,
+          "raw": 5.4878
+        }
+      ],
+      "top1_ok": false
+    },
+    {
+      "question": "交给平台回收的积分什么时候到账",
+      "expected": "points_recycle_instant",
+      "positive": true,
+      "status": "hit",
+      "detail": "",
+      "top3": [
+        {
+          "chunk_id": 5,
+          "key": "points_recycle_instant",
+          "normalized": 1.0,
+          "raw": 11.5981
+        },
+        {
+          "chunk_id": 1,
+          "key": "points_earn_channels",
+          "normalized": 0.7507,
+          "raw": 8.7064
+        },
+        {
+          "chunk_id": 17,
+          "key": "faq_cancel_exchange",
+          "normalized": 0.3012,
+          "raw": 3.4933
+        }
+      ],
+      "top1_ok": true
+    },
+    {
+      "question": "平台总共有哪几个物品分类",
+      "expected": "category_taxonomy_8",
+      "positive": true,
+      "status": "hit",
+      "detail": "",
+      "top3": [
+        {
+          "chunk_id": 6,
+          "key": "category_taxonomy_8",
+          "normalized": 1.0,
+          "raw": 2.8646
+        },
+        {
+          "chunk_id": 10,
+          "key": "photo_recognition_usage",
+          "normalized": 0.8641,
+          "raw": 2.4752
+        },
+        {
+          "chunk_id": 19,
+          "key": "faq_my_item_not_visible",
+          "normalized": 0.8226,
+          "raw": 2.3565
+        }
+      ],
+      "top1_ok": true
+    },
+    {
+      "question": "物品成色五级代表什么意思",
+      "expected": "condition_level_0_to_5",
+      "positive": true,
+      "status": "hit",
+      "detail": "",
+      "top3": [
+        {
+          "chunk_id": 7,
+          "key": "condition_level_0_to_5",
+          "normalized": 1.0,
+          "raw": 5.4773
+        },
+        {
+          "chunk_id": 5,
+          "key": "points_recycle_instant",
+          "normalized": 0.6156,
+          "raw": 3.3719
+        },
+        {
+          "chunk_id": 16,
+          "key": "faq_condition_dispute",
+          "normalized": 0.6131,
+          "raw": 3.358
+        }
+      ],
+      "top1_ok": true
+    },
+    {
+      "question": "我怎么判断自己的物品是几成新",
+      "expected": "condition_self_check",
+      "positive": true,
+      "status": "hit",
+      "detail": "",
+      "top3": [
+        {
+          "chunk_id": 19,
+          "key": "faq_my_item_not_visible",
+          "normalized": 1.0,
+          "raw": 10.2778
+        },
+        {
+          "chunk_id": 8,
+          "key": "condition_self_check",
+          "normalized": 0.2621,
+          "raw": 2.6938
+        },
+        {
+          "chunk_id": 6,
+          "key": "category_taxonomy_8",
+          "normalized": 0.2536,
+          "raw": 2.6066
+        }
+      ],
+      "top1_ok": false
+    },
+    {
+      "question": "发布的物品要符合什么审核标准",
+      "expected": "publish_audit_rules",
+      "positive": true,
+      "status": "hit",
+      "detail": "",
+      "top3": [
+        {
+          "chunk_id": 9,
+          "key": "publish_audit_rules",
+          "normalized": 1.0,
+          "raw": 11.4155
+        },
+        {
+          "chunk_id": 18,
+          "key": "faq_item_not_approved",
+          "normalized": 0.8502,
+          "raw": 9.7051
+        },
+        {
+          "chunk_id": 19,
+          "key": "faq_my_item_not_visible",
+          "normalized": 0.2951,
+          "raw": 3.369
+        }
+      ],
+      "top1_ok": true
+    },
+    {
+      "question": "拍照识别功能怎么帮我自动填表",
+      "expected": "photo_recognition_usage",
+      "positive": true,
+      "status": "hit",
+      "detail": "",
+      "top3": [
+        {
+          "chunk_id": 10,
+          "key": "photo_recognition_usage",
+          "normalized": 1.0,
+          "raw": 9.4707
+        },
+        {
+          "chunk_id": 7,
+          "key": "condition_level_0_to_5",
+          "normalized": 0.7772,
+          "raw": 7.3609
+        },
+        {
+          "chunk_id": 8,
+          "key": "condition_self_check",
+          "normalized": 0.7741,
+          "raw": 7.3312
+        }
+      ],
+      "top1_ok": true
+    },
+    {
+      "question": "碳减排量能换算成积分吗",
+      "expected": "carbon_two_ledgers",
+      "positive": true,
+      "status": "hit",
+      "detail": "",
+      "top3": [
+        {
+          "chunk_id": 11,
+          "key": "carbon_two_ledgers",
+          "normalized": 1.0,
+          "raw": 7.5297
+        },
+        {
+          "chunk_id": 1,
+          "key": "points_earn_channels",
+          "normalized": 0.8572,
+          "raw": 6.4544
+        },
+        {
+          "chunk_id": 14,
+          "key": "carbon_view_and_rule",
+          "normalized": 0.7441,
+          "raw": 5.6032
+        }
+      ],
+      "top1_ok": true
+    },
+    {
+      "question": "碳减排是在什么时候记录的",
+      "expected": "carbon_when_recorded",
+      "positive": true,
+      "status": "hit",
+      "detail": "",
+      "top3": [
+        {
+          "chunk_id": 14,
+          "key": "carbon_view_and_rule",
+          "normalized": 1.0,
+          "raw": 7.9898
+        },
+        {
+          "chunk_id": 11,
+          "key": "carbon_two_ledgers",
+          "normalized": 0.6008,
+          "raw": 4.8006
+        },
+        {
+          "chunk_id": 12,
+          "key": "carbon_when_recorded",
+          "normalized": 0.5445,
+          "raw": 4.3501
+        }
+      ],
+      "top1_ok": false
+    },
+    {
+      "question": "旧物循环为什么可以减少碳排放",
+      "expected": "carbon_meaning",
+      "positive": true,
+      "status": "hit",
+      "detail": "",
+      "top3": [
+        {
+          "chunk_id": 13,
+          "key": "carbon_meaning",
+          "normalized": 1.0,
+          "raw": 15.1437
+        },
+        {
+          "chunk_id": 12,
+          "key": "carbon_when_recorded",
+          "normalized": 0.6642,
+          "raw": 10.0589
+        },
+        {
+          "chunk_id": 11,
+          "key": "carbon_two_ledgers",
+          "normalized": 0.4116,
+          "raw": 6.2336
+        }
+      ],
+      "top1_ok": true
+    },
+    {
+      "question": "我在哪里能看到碳减排的数据",
+      "expected": "carbon_view_and_rule",
+      "positive": true,
+      "status": "hit",
+      "detail": "",
+      "top3": [
+        {
+          "chunk_id": 22,
+          "key": "merchant_verify_flow",
+          "normalized": 1.0,
+          "raw": 4.2441
+        },
+        {
+          "chunk_id": 14,
+          "key": "carbon_view_and_rule",
+          "normalized": 0.775,
+          "raw": 3.2893
+        },
+        {
+          "chunk_id": 11,
+          "key": "carbon_two_ledgers",
+          "normalized": 0.7541,
+          "raw": 3.2004
+        }
+      ],
+      "top1_ok": false
+    },
+    {
+      "question": "平台支持哪几种交接方式",
+      "expected": "faq_handover_methods",
+      "positive": true,
+      "status": "hit",
+      "detail": "",
+      "top3": [
+        {
+          "chunk_id": 15,
+          "key": "faq_handover_methods",
+          "normalized": 1.0,
+          "raw": 16.9289
+        },
+        {
+          "chunk_id": 17,
+          "key": "faq_cancel_exchange",
+          "normalized": 0.16,
+          "raw": 2.7083
+        },
+        {
+          "chunk_id": 8,
+          "key": "condition_self_check",
+          "normalized": 0.1426,
+          "raw": 2.4135
+        }
+      ],
+      "top1_ok": true
+    },
+    {
+      "question": "收到的物品和描述成色不符怎么办",
+      "expected": "faq_condition_dispute",
+      "positive": true,
+      "status": "hit",
+      "detail": "",
+      "top3": [
+        {
+          "chunk_id": 19,
+          "key": "faq_my_item_not_visible",
+          "normalized": 1.0,
+          "raw": 7.6374
+        },
+        {
+          "chunk_id": 18,
+          "key": "faq_item_not_approved",
+          "normalized": 0.748,
+          "raw": 5.7125
+        },
+        {
+          "chunk_id": 16,
+          "key": "faq_condition_dispute",
+          "normalized": 0.6893,
+          "raw": 5.2642
+        }
+      ],
+      "top1_ok": false
+    },
+    {
+      "question": "交换进行到一半想取消怎么办",
+      "expected": "faq_cancel_exchange",
+      "positive": true,
+      "status": "hit",
+      "detail": "",
+      "top3": [
+        {
+          "chunk_id": 17,
+          "key": "faq_cancel_exchange",
+          "normalized": 1.0,
+          "raw": 6.2556
+        },
+        {
+          "chunk_id": 19,
+          "key": "faq_my_item_not_visible",
+          "normalized": 0.9607,
+          "raw": 6.0097
+        },
+        {
+          "chunk_id": 2,
+          "key": "points_audit_timing",
+          "normalized": 0.4893,
+          "raw": 3.0612
+        }
+      ],
+      "top1_ok": true
+    },
+    {
+      "question": "我的物品审核没通过是什么原因",
+      "expected": "faq_item_not_approved",
+      "positive": true,
+      "status": "hit",
+      "detail": "",
+      "top3": [
+        {
+          "chunk_id": 19,
+          "key": "faq_my_item_not_visible",
+          "normalized": 1.0,
+          "raw": 7.7652
+        },
+        {
+          "chunk_id": 18,
+          "key": "faq_item_not_approved",
+          "normalized": 0.8546,
+          "raw": 6.6364
+        },
+        {
+          "chunk_id": 9,
+          "key": "publish_audit_rules",
+          "normalized": 0.7844,
+          "raw": 6.0913
+        }
+      ],
+      "top1_ok": false
+    },
+    {
+      "question": "物品审核通过了为什么别人看不到",
+      "expected": "faq_my_item_not_visible",
+      "positive": true,
+      "status": "hit",
+      "detail": "",
+      "top3": [
+        {
+          "chunk_id": 18,
+          "key": "faq_item_not_approved",
+          "normalized": 1.0,
+          "raw": 6.3101
+        },
+        {
+          "chunk_id": 19,
+          "key": "faq_my_item_not_visible",
+          "normalized": 0.892,
+          "raw": 5.6289
+        },
+        {
+          "chunk_id": 2,
+          "key": "points_audit_timing",
+          "normalized": 0.5822,
+          "raw": 3.6735
+        }
+      ],
+      "top1_ok": false
+    },
+    {
+      "question": "商家想要入驻平台流程是怎样的",
+      "expected": "merchant_onboarding",
+      "positive": true,
+      "status": "hit",
+      "detail": "",
+      "top3": [
+        {
+          "chunk_id": 20,
+          "key": "merchant_onboarding",
+          "normalized": 1.0,
+          "raw": 5.9382
+        },
+        {
+          "chunk_id": 24,
+          "key": "merchant_settlement",
+          "normalized": 0.6391,
+          "raw": 3.795
+        },
+        {
+          "chunk_id": 16,
+          "key": "faq_condition_dispute",
+          "normalized": 0.4165,
+          "raw": 2.4733
+        }
+      ],
+      "top1_ok": true
+    },
+    {
+      "question": "商家怎么上下架商品和管理库存",
+      "expected": "merchant_product_management",
+      "positive": true,
+      "status": "hit",
+      "detail": "",
+      "top3": [
+        {
+          "chunk_id": 21,
+          "key": "merchant_product_management",
+          "normalized": 1.0,
+          "raw": 12.3492
+        },
+        {
+          "chunk_id": 20,
+          "key": "merchant_onboarding",
+          "normalized": 0.699,
+          "raw": 8.6325
+        },
+        {
+          "chunk_id": 19,
+          "key": "faq_my_item_not_visible",
+          "normalized": 0.3888,
+          "raw": 4.8015
+        }
+      ],
+      "top1_ok": true
+    },
+    {
+      "question": "商家怎么核销用户出示的核销码",
+      "expected": "merchant_verify_flow",
+      "positive": true,
+      "status": "hit",
+      "detail": "",
+      "top3": [
+        {
+          "chunk_id": 22,
+          "key": "merchant_verify_flow",
+          "normalized": 1.0,
+          "raw": 7.6639
+        },
+        {
+          "chunk_id": 3,
+          "key": "points_deduct_and_expire",
+          "normalized": 0.92,
+          "raw": 7.051
+        },
+        {
+          "chunk_id": 19,
+          "key": "faq_my_item_not_visible",
+          "normalized": 0.6891,
+          "raw": 5.2809
+        }
+      ],
+      "top1_ok": true
+    },
+    {
+      "question": "商家经营看板统计的是哪段时间的数据",
+      "expected": "merchant_dashboard",
+      "positive": true,
+      "status": "hit",
+      "detail": "",
+      "top3": [
+        {
+          "chunk_id": 23,
+          "key": "merchant_dashboard",
+          "normalized": 1.0,
+          "raw": 13.7895
+        },
+        {
+          "chunk_id": 20,
+          "key": "merchant_onboarding",
+          "normalized": 0.347,
+          "raw": 4.7852
+        },
+        {
+          "chunk_id": 24,
+          "key": "merchant_settlement",
+          "normalized": 0.329,
+          "raw": 4.537
+        }
+      ],
+      "top1_ok": true
+    },
+    {
+      "question": "平台和商家之间的佣金怎么结算",
+      "expected": "merchant_settlement",
+      "positive": true,
+      "status": "hit",
+      "detail": "",
+      "top3": [
+        {
+          "chunk_id": 3,
+          "key": "points_deduct_and_expire",
+          "normalized": 1.0,
+          "raw": 8.1442
+        },
+        {
+          "chunk_id": 22,
+          "key": "merchant_verify_flow",
+          "normalized": 0.6924,
+          "raw": 5.6389
+        },
+        {
+          "chunk_id": 24,
+          "key": "merchant_settlement",
+          "normalized": 0.6608,
+          "raw": 5.3816
+        }
+      ],
+      "top1_ok": false
+    },
+    {
+      "question": "今天天气怎么样",
+      "expected": null,
+      "positive": false,
+      "status": "hit",
+      "detail": "",
+      "top3": [
+        {
+          "chunk_id": 23,
+          "key": "merchant_dashboard",
+          "normalized": 1.0,
+          "raw": 3.3505
+        },
+        {
+          "chunk_id": 19,
+          "key": "faq_my_item_not_visible",
+          "normalized": 0.7881,
+          "raw": 2.6405
+        },
+        {
+          "chunk_id": 1,
+          "key": "points_earn_channels",
+          "normalized": 0.0,
+          "raw": 0.0
+        }
+      ],
+      "top1_ok": false
+    },
+    {
+      "question": "股票的走势如何",
+      "expected": null,
+      "positive": false,
+      "status": "miss",
+      "detail": "候选与问题无匹配词",
+      "top3": [],
+      "top1_ok": false
+    },
+    {
+      "question": "帮我订一张去北京的机票",
+      "expected": null,
+      "positive": false,
+      "status": "miss",
+      "detail": "候选与问题无匹配词",
+      "top3": [],
+      "top1_ok": false
+    },
+    {
+      "question": "附近的快递网点在哪",
+      "expected": null,
+      "positive": false,
+      "status": "hit",
+      "detail": "",
+      "top3": [
+        {
+          "chunk_id": 19,
+          "key": "faq_my_item_not_visible",
+          "normalized": 1.0,
+          "raw": 2.6405
+        },
+        {
+          "chunk_id": 1,
+          "key": "points_earn_channels",
+          "normalized": 0.0,
+          "raw": 0.0
+        },
+        {
+          "chunk_id": 2,
+          "key": "points_audit_timing",
+          "normalized": 0.0,
+          "raw": 0.0
+        }
+      ],
+      "top1_ok": false
+    },
+    {
+      "question": " today 的汇率是多少",
+      "expected": null,
+      "positive": false,
+      "status": "miss",
+      "detail": "候选与问题无匹配词",
+      "top3": [],
+      "top1_ok": false
+    },
+    {
+      "question": "讲一个笑话",
+      "expected": null,
+      "positive": false,
+      "status": "miss",
+      "detail": "候选与问题无匹配词",
+      "top3": [],
+      "top1_ok": false
+    }
+  ]
+}

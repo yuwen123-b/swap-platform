@@ -1,4 +1,5 @@
 import json
+import logging
 import time
 import uuid
 from decimal import Decimal
@@ -15,6 +16,8 @@ from app.schemas.pricing import PricingRequest
 from app.services import agent, recognition_service
 from app.services.ai_log import log_ai_call
 
+logger = logging.getLogger(__name__)
+
 router = APIRouter()
 
 ALLOWED_IMAGE_TYPES = {
@@ -24,6 +27,43 @@ ALLOWED_IMAGE_TYPES = {
     "image/gif": "gif",
 }
 MAX_IMAGE_SIZE = 5 * 1024 * 1024
+
+
+def _rag_log_kwargs(rag_trace: dict) -> dict:
+    """把 agent 传出的 RAG trace 组装为 ai_log 字段；ai.py 只负责落日志，
+    不做检索、不判断业务。字段映射（第 6 步约定）：
+    - rag_status / rag_duration_ms 取 rag_result 原值；
+    - rag_chunk_ids 只记 Top-K 命中：{chunk_id, score=normalized 4位小数, raw=raw 2位小数, title}，
+      不含 content 全文；未命中写 []；此处显式 json.dumps，不依赖底层自动转；
+    - rag_detail：miss/timeout/error 取 detail；hit 但未注入时按分支区分：
+      工具分支写「工具分支未注入」，普通对话分支 LLM 降级写「LLM调用失败未注入」；
+      disabled 写「RAG 已关闭」。
+    """
+    rag_result = rag_trace.get("rag_result")
+    if not rag_result:
+        return {}
+    status = rag_result.get("status") or "disabled"
+    detail = rag_result.get("detail") or ""
+    if status == "disabled":
+        detail = detail or "RAG 已关闭"
+    elif status == "hit" and not rag_trace.get("injected"):
+        detail = ("工具分支未注入" if rag_trace.get("branch") == "tool"
+                  else "LLM调用失败未注入")
+    chunk_ids = [
+        {
+            "chunk_id": hit.get("chunk_id"),
+            "score": round(float(hit.get("normalized_score") or 0.0), 4),
+            "raw": round(float(hit.get("score") or 0.0), 2),
+            "title": hit.get("title"),
+        }
+        for hit in (rag_result.get("hits") or [])
+    ]
+    return {
+        "rag_status": status,
+        "rag_duration_ms": rag_result.get("duration_ms"),
+        "rag_chunk_ids": json.dumps(chunk_ids, ensure_ascii=False),
+        "rag_detail": detail or None,
+    }
 
 
 @router.post("/pricing")
@@ -65,22 +105,27 @@ def agent_stream(question: str = Query(..., min_length=1, max_length=500), user_
 
     def event_source():
         status, error = 1, None
+        rag_trace: dict = {}  # agent.stream_tokens 传出 RAG 检索结果（第 6 步，只传 trace）
         try:
-            for token in agent.stream_tokens(question, "zh", user_id):
+            for token in agent.stream_tokens(question, "zh", user_id, rag_trace=rag_trace):
                 parts.append(token)
                 yield f"data: {json.dumps({'msg': token}, ensure_ascii=False)}\n\n"
         except Exception as exc:  # 流中异常：告知前端并留日志
             status, error = 0, str(exc)
             yield f"data: {json.dumps({'msg': '抱歉，服务暂时不可用，请稍后再试。'}, ensure_ascii=False)}\n\n"
         yield f"data: {json.dumps({'msg': '[end_stream]'})}\n\n"
-        log_ai_call(
-            "assistant_stream",
-            {"question": question, "user_id": user_id},
-            "".join(parts) if status == 1 else None,
-            status,
-            int((time.perf_counter() - start) * 1000),
-            error,
-        )
+        try:
+            log_ai_call(
+                "assistant_stream",
+                {"question": question, "user_id": user_id},
+                "".join(parts) if status == 1 else None,
+                status,
+                int((time.perf_counter() - start) * 1000),
+                error,
+                **_rag_log_kwargs(rag_trace),
+            )
+        except Exception as exc:  # 写日志失败不影响主流程（第 6 步约定）
+            logger.error("assistant_stream ai_log 写入失败: %s", exc)
 
     return StreamingResponse(
         event_source(),

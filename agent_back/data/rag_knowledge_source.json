@@ -1,0 +1,198 @@
+[
+  {
+    "knowledge_key": "points_earn_channels",
+    "category": "积分规则",
+    "title": "积分的四种来源",
+    "content": "闲物焕新积分有四条来源途径。一是「发布奖励」：物品经平台审核通过后发放一次。二是「交换奖励」：物品被邻居接手、双方确认完成交换后再发放一次。三是「平台回收」：交易方式选「交给平台回收」，平台按成色自动估价并发放积分，提交即到账。四是「管理员调整」：由平台人工发放或扣减。前三种是用户主动途径，第四种为后台人工调整。完成交换时还会记录碳减排量，碳减排与积分是两套独立口径，不能互相换算。各途径的奖励数值由系统配置决定。",
+    "source": "sys_config: points_publish / points_exchange；app/core/constants.py: POINTS_SOURCE_LABEL / RECYCLE_ESTIMATE_POINTS",
+    "enabled": true
+  },
+  {
+    "knowledge_key": "points_audit_timing",
+    "category": "积分规则",
+    "title": "积分发放时点：审核通过才计入",
+    "content": "积分到账时点由行为阶段决定。提交发布时物品进入「待审核」状态，此时不发放积分；平台审核通过后，发布奖励才计入账户。交换成交的奖励需等物品被邻居接手、双方在订单里确认「完成交换」之后才发放。审核未通过或交换中途取消，则不产生对应积分。用户反馈「发布了但没看到积分」的常见原因是物品尚未审核通过或交换未完成确认。奖励数值由系统配置决定。",
+    "source": "sys_config: points_publish / points_exchange；app/services/order_service.py（award_points）",
+    "enabled": true
+  },
+  {
+    "knowledge_key": "points_deduct_and_expire",
+    "category": "积分规则",
+    "title": "积分扣减与兑换过期退还规则",
+    "content": "积分在积分商城兑换商品时按商品标价扣减，扣减发生在用户确认兑换时。兑换成功后生成一枚 6 位核销码，需在有效期内到实体店出示核销。超过有效期仍未核销的兑换单由系统自动判定为过期，并按原积分额退还到账，用户不产生积分损失。核销码一码一用，核销成功后失效，有效期天数由系统配置决定。积分不可提现为现金。平台与商家、回收商之间的结算口径与用户端积分价值不同。",
+    "source": "settings.redemption_code_expire_days（.env: REDEMPTION_CODE_EXPIRE_DAYS）；app/services/merchant_service.py（expire_redemptions）",
+    "enabled": true
+  },
+  {
+    "knowledge_key": "points_level_and_balance",
+    "category": "积分规则",
+    "title": "积分余额与等级如何查询",
+    "content": "积分余额与等级由系统实时数据给出。等级根据累计积分自动划分，共四级：0—100 为 LV1，101—500 为 LV2，501—1000 为 LV3，1000 以上为 LV4，等级门槛与前端个人中心口径一致。等级仅用于展示环保贡献层级，不影响兑换权利，任何用户都可用积分兑换商城商品。余额与用户预期不符的常见原因是发布物品尚未审核通过、交换未完成确认或此前有兑换扣减。余额查询由 get_points_balance 工具提供，只查当前提问用户。",
+    "source": "app/core/constants.py: LEVELS / level_progress；app/services/points_service.py: get_points_snapshot",
+    "enabled": true
+  },
+  {
+    "knowledge_key": "points_recycle_instant",
+    "category": "积分规则",
+    "title": "平台回收积分即时到账说明",
+    "content": "「交给平台回收」与邻里交换的积分到账时机不同。选择回收时，平台依据物品成色自动计算回收估价，用户提交发布后对应积分立即到账，不必等待取件或后续出售；邻里交换则是「审核通过 + 交换完成」两段式发放。回收估价由服务端按成色等级计算，结果在 10 至 500 分区间内。回收单提交后平台安排取件，用户可在个人中心查看回收单状态。回收估价与二手市场售价是不同概念。",
+    "source": "app/core/constants.py: RECYCLE_ESTIMATE_POINTS；app/services/recycle_service.py（submit_recycle）",
+    "enabled": true
+  },
+
+  {
+    "knowledge_key": "category_taxonomy_8",
+    "category": "物品分类与成色标准",
+    "title": "平台八大物品分类",
+    "content": "平台将闲置物品统一归入八个分类：数码电子、家居家电、图书文具、服饰鞋包、母婴用品、运动户外、美妆个护、其他闲置。发布物品时应选择与物品最贴合的分类，正确分类有助于 AI 识别、估价与邻里检索。不属于前七类的物品统一选「其他闲置」。分类与 AI 估价相关，定价算法对部分类别设有折旧率调整项，分类选择会影响建议售价。",
+    "source": "app/services/agent.py: CATEGORIES；app/api/v1/ai.py: category_adjustments",
+    "enabled": true
+  },
+  {
+    "knowledge_key": "condition_level_0_to_5",
+    "category": "物品分类与成色标准",
+    "title": "成色等级 0 至 5 级含义（0=未填写，5=全新）",
+    "content": "平台用 0 至 5 级描述物品成色，数字越大成色越新。0 级表示「未填写」，是历史数据的默认值，不代表具体成色；1 级磨损明显、功能基本可用，2 级使用痕迹较重，3 级有明显使用痕迹但功能正常，4 级轻微使用痕迹、功能完好，5 级几乎全新、包装配件齐全。成色是平台回收估价与 AI 建议售价的核心输入，成色越好回收估价越高、建议售价越高。平台回收估价按成色从 10 分到 350 分递增。AI 拍照识别会给出建议成色，提交前可手动复核调整。",
+    "source": "app/core/constants.py: RECYCLE_ESTIMATE_POINTS；app/api/v1/ai.py: condition_rates；app/services/recognition_service.py（5=全新）",
+    "enabled": true
+  },
+  {
+    "knowledge_key": "condition_self_check",
+    "category": "物品分类与成色标准",
+    "title": "如何自行判断物品成色",
+    "content": "判断物品成色可参考三个维度：外观是否有划痕、污渍或褪色；功能是否完整可用、配件是否齐全；使用时长与频率。三个维度都接近全新对应较高等级，功能有缺陷则应降低等级并说明瑕疵。如实填写成色很重要，成色直接影响邻里买家的预期与平台回收估价，虚报成色容易导致交接纠纷。AI 拍照识别给出的是建议成色，用户可结合实际复核后提交。",
+    "source": "平台运营规则（成色标准）；社区公约（如实描述）",
+    "enabled": true
+  },
+  {
+    "knowledge_key": "publish_audit_rules",
+    "category": "物品分类与成色标准",
+    "title": "物品发布审核标准",
+    "content": "用户发布的物品需通过平台审核才会公开展示并计入积分。管理端审核只有通过与驳回两种结果：通过时物品状态置为可交换并发放发布积分，驳回时填写驳回原因、物品不公开展示且不发积分。用户可根据驳回原因修改后重新提交。具体审核标准与时效由平台运营规则决定，代码中未固化具体的检查项清单。",
+    "source": "app/routers/admin/item.py: audit_item（approved / reason）；平台运营规则",
+    "enabled": true
+  },
+  {
+    "knowledge_key": "photo_recognition_usage",
+    "category": "物品分类与成色标准",
+    "title": "AI 拍照识别辅助填表",
+    "content": "发布物品时可使用 AI 拍照识别：上传照片后，多模态模型生成物品名称、建议分类、成色等级、描述与标签，自动填入发布表单。识别返回的成色为 1 到 5 级，5 级表示全新。识别结果是辅助建议，成色与分类直接影响估价和检索，提交前可手动修正。识别失败或结果偏差时，可重新拍摄更清晰、光线充足、主体突出的照片重试。所有 AI 填充字段在提交前均可编辑。",
+    "source": "app/services/recognition_service.py: ZH_SYSTEM_PROMPT / EN_SYSTEM_PROMPT",
+    "enabled": true
+  },
+
+  {
+    "knowledge_key": "carbon_two_ledgers",
+    "category": "碳减排说明",
+    "title": "碳减排量与积分是两套独立口径",
+    "content": "平台记录「积分」与「碳减排量」两套独立口径。积分是平台内权益凭证，可用于兑换商家商品与服务；碳减排量是环保贡献记录，存储在 user.carbon_total，用于展示旧物循环的环境效益。两者不能互相换算，碳减排量不能直接兑换商品。邻里交换经双方确认完成后，交换双方同时获得积分与碳减排记录。碳减排折算系数由 sys_config 的 carbon_per_exchange 配置。",
+    "source": "sys_config: carbon_per_exchange；app/services/order_service.py（reward_exchange_completion）",
+    "enabled": true
+  },
+  {
+    "knowledge_key": "carbon_when_recorded",
+    "category": "碳减排说明",
+    "title": "碳减排量何时记录",
+    "content": "碳减排量在邻里交换双方确认「完成交换」之后记录，交换双方各记一次，折算系数来自 sys_config 的 carbon_per_exchange。仅发布物品或提交平台回收都不产生碳减排记录。用户可在个人中心查看碳减排累计值，它反映通过旧物循环避免的资源浪费与碳排放。碳减排量是平台按配置折算的估算值，用于鼓励环保行为与展示贡献，不是官方核证的碳信用，不能交易或提现。",
+    "source": "sys_config: carbon_per_exchange；app/services/order_service.py（bump_exchange_stats）",
+    "enabled": true
+  },
+  {
+    "knowledge_key": "carbon_meaning",
+    "category": "碳减排说明",
+    "title": "碳减排量的环保意义说明",
+    "content": "旧物循环减少碳排放的原理是延长物品使用寿命以替代购买新品，从而避免新品生产与运输环节的碳排放。用户完成一次邻里交换，本质上是让闲置物品继续发挥作用而非被丢弃。平台的碳减排统计仅针对完成的交换；回收行为虽同样具有环保价值，但当前未纳入碳减排统计。碳减排数值为平台估算值，不代表官方核证的减排量。",
+    "source": "平台运营规则（环保价值叙事）；app/services/order_service.py（碳记录范围）",
+    "enabled": true
+  },
+  {
+    "knowledge_key": "carbon_view_and_rule",
+    "category": "碳减排说明",
+    "title": "碳减排数据查看与规则说明",
+    "content": "用户可在个人中心查看碳减排累计值与相关记录。碳减排按系统配置的「每次完成交换折算值」统一记录，配置可能调整。碳减排记录与积分记录在同一账户下分别展示，互不干扰。平台不提供碳减排量的转账、合并或兑换服务。碳减排是环保贡献的展示，不是可流通的权益。",
+    "source": "app/api/v1/user_center.py（carbon_summary / carbon_logs）；sys_config: carbon_per_exchange",
+    "enabled": true
+  },
+
+  {
+    "knowledge_key": "faq_handover_methods",
+    "category": "互换纠纷/交接 FAQ",
+    "title": "三种交接方式如何选择",
+    "content": "平台支持三种交接方式：自取（self_pickup）、上门送达（door_delivery）、志愿者代取（volunteer_pickup）。用户可在无障碍档案中自设行动能力等级（free / limited / assisted）。系统据此自动评估可选方式：行动能力为 limited 或 assisted 时排除自取，可选方式只剩上门送达与志愿者代取，并推荐上门送达；free 时三种方式均可选，推荐自取。该判断由匹配服务 evaluate_handover 实现。",
+    "source": "app/services/match_service.py: evaluate_handover（ALL_METHODS / 排除逻辑）；app/services/accessibility_service.py: set_mobility",
+    "enabled": true
+  },
+  {
+    "knowledge_key": "faq_condition_dispute",
+    "category": "互换纠纷/交接 FAQ",
+    "title": "成色不符怎么办",
+    "content": "买家收货后发现物品成色与描述明显不符时，可先与对方沟通具体差异，协商补偿、换回或双方认可的其他处理方式。平台鼓励邻里之间以信任为基础解决问题。平台没有统一的「部分退款」或「退货」流程，此类纠纷由双方协商解决。发布时如实填写成色、上传真实照片可从源头减少纠纷；AI 识别给出的成色仅为建议，以用户复核为准。",
+    "source": "社区公约（如实描述）；平台运营规则（纠纷处理）—代码中无退款/退货流程",
+    "enabled": true
+  },
+  {
+    "knowledge_key": "faq_cancel_exchange",
+    "category": "互换纠纷/交接 FAQ",
+    "title": "交换途中如何取消",
+    "content": "交换在双方确认完成之前可取消，入口为订单取消接口，仅待接手或进行中状态可取消，取消后订单状态置为已取消。积分发放以双方确认完成交换为前提，取消不发放交换积分。平台回收单的取消规则与邻里交换不同，需在回收单页面单独操作，取件前取消会原额退还回收积分。已核销的兑换单不支持取消。",
+    "source": "app/api/v1/order.py: cancel_order；app/services/recycle_service.py: cancel_recycle",
+    "enabled": true
+  },
+  {
+    "knowledge_key": "faq_item_not_approved",
+    "category": "互换纠纷/交接 FAQ",
+    "title": "物品审核不通过怎么办",
+    "content": "物品审核未通过时，管理端会填写驳回原因。常见原因包括图片模糊或缺少关键角度、描述与实物不符、成色或定价明显不合理、属于不允许发布的品类。用户可查看驳回原因后修改并重新提交。审核通过后会发放发布积分并公开物品。审核标准与时效由平台运营规则决定。",
+    "source": "app/routers/admin/item.py: audit_item（status=3 / reject_reason）",
+    "enabled": true
+  },
+  {
+    "knowledge_key": "faq_my_item_not_visible",
+    "category": "互换纠纷/交接 FAQ",
+    "title": "已审核通过的物品别人看不到",
+    "content": "已审核通过的物品不在探索列表显示的常见原因有四类。一是位置隐私：附近列表只展示所有者公开了位置的物品，但查看者自己的物品不受此限，该例外由距离检索中「location_public=1 或 i.user_id=查看者」的条件实现。二是查看的是邻里闲置还是积分商城两个不同 Tab。三是分类或关键词筛选过窄。四是物品已被交换或主动下架。物品审核不通过属另一类问题，见「物品审核不通过怎么办」。",
+    "source": "app/services/item_query_service.py: find_nearby_items（隐私过滤，第139-145行）",
+    "enabled": true
+  },
+
+  {
+    "knowledge_key": "merchant_onboarding",
+    "category": "商家服务说明",
+    "title": "商家入驻平台流程",
+    "content": "社区商家通过入驻流程加入平台：提交店铺基本信息、服务类别、联系方式与地址，经平台审核通过后开通商家工作台。审核通过后商家可发布商品、管理库存、处理兑换核销与查看经营数据。佣金比例在新建商家时取配置默认值并写入 merchant.commission_rate，之后以该行为准，管理员可对单店调整。联系方式与地址影响用户到店核销体验。入驻材料与审核时效由运营规则决定。",
+    "source": "app/api/v1/merchant.py（入驻接口）；app/core/config.py: merchant_commission_rate；merchant.commission_rate 字段",
+    "enabled": true
+  },
+  {
+    "knowledge_key": "merchant_product_management",
+    "category": "商家服务说明",
+    "title": "商家商品上下架与库存",
+    "content": "商家在工作台商品管理页发布、编辑、上架与下架商品。上架商品出现在积分商城供用户兑换，下架后不可兑换。每件商品需设置兑换所需积分与库存数量，库存为 0 时不可兑换。用户成功兑换后库存实时扣减，商家可在工作台看到兑换订单与待核销列表。商品信息与库存的准确性影响用户兑换后的履约。",
+    "source": "平台运营规则（商家商品管理）；app/api/v1/merchant.py",
+    "enabled": true
+  },
+  {
+    "knowledge_key": "merchant_verify_flow",
+    "category": "商家服务说明",
+    "title": "核销码校验与库存扣减",
+    "content": "用户兑换成功后生成一枚 6 位核销码，到店后向商家出示。商家在核销页输入核销码，系统实时校验：通过则核销成功，兑换订单标记为已完成并结算平台佣金；无效、已使用或已过期则给出提示，核销不执行。核销码因前导零可能看起来像 5 位，需输入完整 6 位。核销动作同步影响用户订单状态与商家结算数据，一码仅可使用一次。",
+    "source": "app/services/merchant_service.py: generate_verify_code（6 位数字）/ 核销校验",
+    "enabled": true
+  },
+  {
+    "knowledge_key": "merchant_dashboard",
+    "category": "商家服务说明",
+    "title": "商家经营数据看板",
+    "content": "经营看板以可视化图表展示热销商品、兑换趋势与近 7 天经营情况。统计周期确为近 7 天：SQL 按 DATE_SUB(CURDATE(), INTERVAL 6 DAY) 过滤，趋势图以今天减 6 天为起点生成 7 个日期点。看板数据来源于兑换与核销记录，随业务发生更新。",
+    "source": "app/routers/admin/dashboard.py（第56/62/77-78行，INTERVAL 6 DAY + range(7)）",
+    "enabled": true
+  },
+  {
+    "knowledge_key": "merchant_settlement",
+    "category": "商家服务说明",
+    "title": "平台佣金结算说明",
+    "content": "用户兑换商品支付的是积分，平台与商家按约定规则结算。商家每完成一笔核销，系统按该笔兑换消耗的积分、积分与现金换算口径（settings.merchant_points_to_yuan）及该商家佣金比例，计算平台佣金与商家应得结算金额。佣金比例在入驻时取配置默认值，之后管理员可对单店调整，不同商家比例可能不同。结算数据在管理端查看，商家侧以工作台展示为准。计算逻辑见 merchant_service.calculate_commission。",
+    "source": "settings.merchant_points_to_yuan（.env: MERCHANT_POINTS_TO_YUAN）；merchant.commission_rate 字段；app/services/merchant_service.py: calculate_commission()",
+    "enabled": true
+  }
+]
