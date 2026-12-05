@@ -1,5 +1,8 @@
 import vue from '@vitejs/plugin-vue'
 import { defineConfig, loadEnv } from 'vite'
+import Components from 'unplugin-vue-components/vite'
+import AutoImport from 'unplugin-auto-import/vite'
+import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
 
 export default defineConfig(({ mode }) => {
   // base 改为环境变量驱动：
@@ -12,7 +15,14 @@ export default defineConfig(({ mode }) => {
 
   return {
     base,
-    plugins: [vue()],
+    plugins: [
+      vue(),
+      // Element Plus 按需自动导入：模板里的 <el-*> 组件与 v-loading 指令
+      // 由 Components 插件按实际使用注入，不再全量打包一个 2MB 的组件库。
+      Components({ resolvers: [ElementPlusResolver()] }),
+      // ElMessage / ElMessageBox 等函数式 API 也按需注入（含其样式）
+      AutoImport({ resolvers: [ElementPlusResolver()] }),
+    ],
     build: {
       // 移动端基线：iOS 14 / Safari 14 / Chrome 87 起完整支持本项目用到的
       // ES2020 语法与 CSS 特性。显式声明（而非依赖默认 'modules'）是为了

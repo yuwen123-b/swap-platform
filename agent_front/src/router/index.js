@@ -1,43 +1,49 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useMerchantStore } from '../store/merchant'
-import Home from '../views/Home.vue'
-import Login from '../views/Login.vue'
-import Register from '../views/Register.vue'
-import ItemList from '../views/ItemList.vue'
-import ItemDetail from '../views/ItemDetail.vue'
-import Review from '../views/Review.vue'
-import Pricing from '../views/Pricing.vue'
-import Recognition from '../views/Recognition.vue'
-import Assistant from '../views/Assistant.vue'
-import Message from '../views/Message.vue'
-import About from '../views/About.vue'
-import Convention from '../views/Convention.vue'
-import Help from '../views/Help.vue'
-import Contact from '../views/Contact.vue'
-import ElderlyMode from '../views/ElderlyMode.vue'
-import AccessibleMode from '../views/AccessibleMode.vue'
-import Profile from '../views/Profile.vue'
-import AccountView from '../views/profile/AccountView.vue'
-import LocationView from '../views/profile/LocationView.vue'
-import NotificationsView from '../views/profile/NotificationsView.vue'
-import AccessibilityView from '../views/profile/AccessibilityView.vue'
-import FeedbackView from '../views/profile/FeedbackView.vue'
-import ItemsView from '../views/profile/ItemsView.vue'
-import CarbonView from '../views/profile/CarbonView.vue'
-import FavoritesView from '../views/profile/FavoritesView.vue'
-import DemandsView from '../views/profile/DemandsView.vue'
-import ExchangesView from '../views/profile/ExchangesView.vue'
-import RedemptionsView from '../views/profile/RedemptionsView.vue'
-import RecycleView from '../views/profile/RecycleView.vue'
-import DemandWall from '../views/DemandWall.vue'
-import MerchantList from '../views/MerchantList.vue'
-import MerchantDetail from '../views/MerchantDetail.vue'
-// 商家工作台（阶段三）：独立布局 + 4 个页面 + 入驻页
-import MerchantApply from '../views/merchant/Apply.vue'
-import MerchantDashboard from '../views/merchant/Dashboard.vue'
-import MerchantProducts from '../views/merchant/Products.vue'
-import MerchantVerify from '../views/merchant/Verify.vue'
-import MerchantSettings from '../views/merchant/Settings.vue'
+
+// ============================================================
+// 路由级懒加载：所有页面组件改为动态 import，构建时自动按路由拆成独立 chunk。
+// 首屏只加载 Home 所在 chunk，其余页面进入时才请求，显著降低首屏 bundle。
+// 守卫所需的 merchant store 保持静态引入（体积极小，且守卫同步依赖）。
+// ============================================================
+const Home = () => import('../views/Home.vue')
+const Login = () => import('../views/Login.vue')
+const Register = () => import('../views/Register.vue')
+const ItemList = () => import('../views/ItemList.vue')
+const ItemDetail = () => import('../views/ItemDetail.vue')
+const Review = () => import('../views/Review.vue')
+const Pricing = () => import('../views/Pricing.vue')
+const Recognition = () => import('../views/Recognition.vue')
+const Assistant = () => import('../views/Assistant.vue')
+const Message = () => import('../views/Message.vue')
+const About = () => import('../views/About.vue')
+const Convention = () => import('../views/Convention.vue')
+const Help = () => import('../views/Help.vue')
+const Contact = () => import('../views/Contact.vue')
+const ElderlyMode = () => import('../views/ElderlyMode.vue')
+const AccessibleMode = () => import('../views/AccessibleMode.vue')
+const Profile = () => import('../views/Profile.vue')
+const AccountView = () => import('../views/profile/AccountView.vue')
+const LocationView = () => import('../views/profile/LocationView.vue')
+const NotificationsView = () => import('../views/profile/NotificationsView.vue')
+const AccessibilityView = () => import('../views/profile/AccessibilityView.vue')
+const FeedbackView = () => import('../views/profile/FeedbackView.vue')
+const ItemsView = () => import('../views/profile/ItemsView.vue')
+const CarbonView = () => import('../views/profile/CarbonView.vue')
+const FavoritesView = () => import('../views/profile/FavoritesView.vue')
+const DemandsView = () => import('../views/profile/DemandsView.vue')
+const ExchangesView = () => import('../views/profile/ExchangesView.vue')
+const RedemptionsView = () => import('../views/profile/RedemptionsView.vue')
+const RecycleView = () => import('../views/profile/RecycleView.vue')
+const DemandWall = () => import('../views/DemandWall.vue')
+const MerchantList = () => import('../views/MerchantList.vue')
+const MerchantDetail = () => import('../views/MerchantDetail.vue')
+// 商家工作台（阶段三）：独立布局 + 5 个页面 + 入驻页
+const MerchantApply = () => import('../views/merchant/Apply.vue')
+const MerchantDashboard = () => import('../views/merchant/Dashboard.vue')
+const MerchantProducts = () => import('../views/merchant/Products.vue')
+const MerchantVerify = () => import('../views/merchant/Verify.vue')
+const MerchantSettings = () => import('../views/merchant/Settings.vue')
 
 // base 传入 import.meta.env.BASE_URL：与 vite.config.js 的 base 保持一致。
 // 部署在站点根时 BASE_URL='/'，行为与改造前完全相同；
@@ -93,20 +99,17 @@ const router = createRouter({ history: createWebHistory(import.meta.env.BASE_URL
 ] })
 router.beforeEach(async (to) => {
   // 未登录优先判：直接回登录页并带上 redirect，**不发请求**
-  // （否则会先吃后端 401，再被拦截器 window.location.href 硬跳，redirect 会丢）
   if (to.meta.requiresAuth && !localStorage.getItem('token')) {
     return { path: '/login', query: { redirect: to.fullPath } }
   }
   // 商家工作台：只有「已通过审核」（status=1）能进，其余状态一律送回入驻页
-  // —— Apply 页内部再按 0待审核/2已拒绝/3已停业 分叉展示，避免多做一个提示页。
   if (to.meta.merchantOnly) {
     const merchantStore = useMerchantStore()
     try {
       const data = await merchantStore.fetchInfo()
       if (Number(data?.merchant?.status) !== 1) return { path: '/merchant/apply' }
     } catch {
-      // 身份校验失败（网络抖动 / 500）**不当作「不是商家」**：
-      // 误判会把真实商家踢回入驻页并可能白白丢一次申请，故放行进页面由页面自己提示。
+      // 身份校验失败（网络抖动 / 500）不当作「不是商家」：放行进页面由页面自己提示。
     }
   }
   return true

@@ -2,24 +2,29 @@ import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { getMe } from '../api/auth'
 import { useProfileStore } from './profile'
+import type { SessionPayload, User } from '../types'
 
 export const useUserStore = defineStore('user', () => {
-  const token = ref(localStorage.getItem('token') || '')
-  const user = ref(JSON.parse(localStorage.getItem('user') || 'null'))
-  const isLoggedIn = computed(() => Boolean(token.value))
+  const token = ref<string>(localStorage.getItem('token') || '')
+  const user = ref<User | null>(JSON.parse(localStorage.getItem('user') || 'null'))
 
-  function setSession(data) {
+  /** Getter：是否已登录（token 存在即视为登录态，实际有效性由后端 401 兜底） */
+  const isLoggedIn = computed<boolean>(() => Boolean(token.value))
+
+  /** Action：写入会话，并即时把登录后返回的模式配置应用到 profile store */
+  function setSession(data: SessionPayload): void {
     token.value = data.token
     user.value = data.user
     localStorage.setItem('token', data.token)
     localStorage.setItem('user', JSON.stringify(data.user))
-    // 登录返回中已带持久化的模式/语言配置，立即应用，并在后台拉取最新档案
+
     const profileStore = useProfileStore()
     profileStore.applyFromUser(data.user)
     profileStore.fetchProfile().catch(() => {})
   }
 
-  function logout() {
+  /** Action：清空会话并重置派生状态 */
+  function logout(): void {
     token.value = ''
     user.value = null
     localStorage.removeItem('token')
@@ -27,11 +32,11 @@ export const useUserStore = defineStore('user', () => {
     useProfileStore().reset()
   }
 
-  async function hydrate() {
+  /** Action：刷新用户信息；本地有缓存时先用缓存即时应用，再后台同步 */
+  async function hydrate(): Promise<void> {
     if (!token.value) return
     const profileStore = useProfileStore()
     if (user.value) {
-      // 本地缓存会话：先用缓存字段即时应用，再后台同步最新档案
       profileStore.applyFromUser(user.value)
       profileStore.fetchProfile().catch(() => {})
       return

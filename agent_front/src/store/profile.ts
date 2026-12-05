@@ -1,31 +1,46 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { getProfile, updateProfile } from '../api/user'
+import type {
+  AccessibilityMode,
+  LanguageCode,
+  MobilityLevel,
+  Profile,
+  User,
+} from '../types'
 
-// 根元素 class 与契约保持一致
+/** 根元素 class 与契约保持一致 */
 const ROOT_CLASS_MAP = {
   elderlyMode: 'mode-elderly',
   visual: 'mode-visual',
   mobility: 'mode-mobility',
   highContrast: 'theme-high-contrast',
-}
+} as const
 
 export const useProfileStore = defineStore('profile', () => {
-  const loaded = ref(false)
-  const userId = ref(null)
-  const elderlyMode = ref(false)
-  const accessibilityMode = ref('normal') // normal / visually_impaired / mobility_impaired
-  const mobilityLevel = ref('free') // free / limited / assisted
-  const highContrast = ref(false)
-  const language = ref('zh_CN')
-  // 碳积分余额：积分商城（/merchant）与兑换弹窗都从这里读，
-  // 避免同一数字在多处各拉一次接口。数据源仍是 GET /user/profile 的 points 字段。
-  const points = ref(0)
+  /* ---------- State（类型化：联合字面量约束取值） ---------- */
+  const loaded = ref<boolean>(false)
+  const userId = ref<number | null>(null)
+  const elderlyMode = ref<boolean>(false)
+  const accessibilityMode = ref<AccessibilityMode>('normal')
+  const mobilityLevel = ref<MobilityLevel>('free')
+  const highContrast = ref<boolean>(false)
+  const language = ref<LanguageCode>('zh_CN')
+  // 积分余额：积分商城与兑换弹窗共享同一份状态，避免多处各拉一次接口
+  const points = ref<number>(0)
 
-  const isVisual = computed(() => accessibilityMode.value === 'visually_impaired')
-  const isMobility = computed(() => accessibilityMode.value === 'mobility_impaired')
+  /* ---------- Getters ---------- */
+  const isVisual = computed<boolean>(() => accessibilityMode.value === 'visually_impaired')
+  const isMobility = computed<boolean>(() => accessibilityMode.value === 'mobility_impaired')
+  const rootClasses = computed<Record<string, boolean>>(() => ({
+    [ROOT_CLASS_MAP.elderlyMode]: elderlyMode.value,
+    [ROOT_CLASS_MAP.visual]: isVisual.value,
+    [ROOT_CLASS_MAP.mobility]: isMobility.value,
+    [ROOT_CLASS_MAP.highContrast]: highContrast.value,
+  }))
 
-  function syncDom() {
+  /* ---------- Actions ---------- */
+  function syncDom(): void {
     const root = document.documentElement
     root.classList.toggle(ROOT_CLASS_MAP.elderlyMode, elderlyMode.value)
     root.classList.toggle(ROOT_CLASS_MAP.visual, isVisual.value)
@@ -33,8 +48,7 @@ export const useProfileStore = defineStore('profile', () => {
     root.classList.toggle(ROOT_CLASS_MAP.highContrast, highContrast.value)
   }
 
-  // 后端 profile 响应 -> 本地状态（language 对应后端 preferred_lang）
-  function apply(p) {
+  function apply(p: Profile | null): void {
     if (!p) return
     if (p.user_id !== undefined) userId.value = p.user_id
     if (p.elderly_mode !== undefined) elderlyMode.value = Boolean(p.elderly_mode)
@@ -42,14 +56,12 @@ export const useProfileStore = defineStore('profile', () => {
     if (p.mobility_level) mobilityLevel.value = p.mobility_level
     if (p.high_contrast !== undefined) highContrast.value = Boolean(p.high_contrast)
     if (p.language) language.value = p.language
-    // points 只认非 undefined：applyFromUser 传的登录返回体里没有该字段，
-    // 不能因为「没传」就把已有余额清成 0。
+    // points 只认非 undefined：登录返回体没有该字段，不能清成 0
     if (p.points !== undefined) setPoints(p.points)
     syncDom()
   }
 
-  // 登录/会话接口返回的 user 对象内已带 profile 字段，先即时应用
-  function applyFromUser(user) {
+  function applyFromUser(user: User | null): void {
     if (!user || user.id === undefined) return
     userId.value = user.id
     apply({
@@ -62,47 +74,38 @@ export const useProfileStore = defineStore('profile', () => {
     })
   }
 
-  // 档案接口已收口：user_id 由后端从 JWT 解析，前端不再传参
-  async function fetchProfile() {
+  async function fetchProfile(): Promise<Profile> {
     const data = await getProfile()
     apply(data)
     loaded.value = true
     return data
   }
 
-  /* ============================================================
-     碳积分（积分商城用）
-     ============================================================ */
-
-  // 余额只接受非负整数；后端 points 是整数，浮点/空值一律夹紧
-  function setPoints(value) {
+  function setPoints(value: number | string): void {
     const n = Math.floor(Number(value))
     points.value = Number.isFinite(n) && n > 0 ? n : 0
   }
 
-  // 单独拉一次余额（不覆盖 loaded，避免被当成「档案已加载」）
-  async function fetchPoints() {
+  async function fetchPoints(): Promise<number> {
     const data = await getProfile()
     apply(data)
     return points.value
   }
 
-  // 兑换成功后的本地扣减：纯前端记账，真实余额以 /redeem 返回的 points_balance 为准
-  function deductPoints(amount) {
+  function deductPoints(amount: number | string): number {
     const n = Math.floor(Number(amount))
     if (!Number.isFinite(n) || n <= 0) return points.value
     setPoints(points.value - n)
     return points.value
   }
 
-  // 保存到后端并立即更新全局状态；失败时抛出由调用方提示
-  async function saveProfile(patch) {
+  async function saveProfile(patch: Partial<Profile>): Promise<Profile> {
     const data = await updateProfile(patch)
     apply(data)
     return data
   }
 
-  function reset() {
+  function reset(): void {
     loaded.value = false
     userId.value = null
     elderlyMode.value = false
@@ -114,14 +117,6 @@ export const useProfileStore = defineStore('profile', () => {
     const root = document.documentElement
     Object.values(ROOT_CLASS_MAP).forEach((cls) => root.classList.remove(cls))
   }
-
-  // 供根布局绑定：{ 'mode-elderly': true, ... }
-  const rootClasses = computed(() => ({
-    [ROOT_CLASS_MAP.elderlyMode]: elderlyMode.value,
-    [ROOT_CLASS_MAP.visual]: isVisual.value,
-    [ROOT_CLASS_MAP.mobility]: isMobility.value,
-    [ROOT_CLASS_MAP.highContrast]: highContrast.value,
-  }))
 
   return {
     loaded, userId, elderlyMode, accessibilityMode, mobilityLevel,
