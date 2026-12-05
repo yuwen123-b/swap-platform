@@ -139,6 +139,32 @@ def _show_exception(title: str, exc: BaseException) -> None:
     _show_error(title, f"{type(exc).__name__}: {exc}")
 
 
+# ============================ 上传目录解析 ============================
+def _resolve_upload_dir() -> str:
+    """返回首个"非空"的 uploads 绝对路径（含真实文件才算非空）。
+
+    候选顺序：
+      1. 当前工作目录下的 uploads（源码模式 = agent_back/uploads，直接命中）；
+      2. 打包模式：exe 同目录 uploads（外置数据目录，便于整体搬移）；
+      3. 打包模式回退：源码仓库的 agent_back/uploads（演示机即开发机时保数据连续）。
+    都为空时返回候选 1（新环境从零开始积累数据）。
+    """
+    candidates = [Path.cwd() / "uploads"]
+    if _is_frozen():
+        candidates.append(Path(sys.executable).resolve().parent / "uploads")
+        candidates.append(Path(r"D:/Project/agent_back/uploads"))
+    else:
+        candidates.append(BACKEND_DIR / "uploads")
+
+    for c in candidates:
+        try:
+            if c.is_dir() and any(p.is_file() for p in c.rglob("*")):
+                return str(c)
+        except OSError:
+            continue
+    return str(candidates[0])
+
+
 # ============================ 数据库预检 ============================
 def _probe_database() -> tuple[bool, str]:
     """启动 uvicorn 前短超时探测 MySQL。
@@ -248,6 +274,12 @@ def _build_app(page: str):
     if str(BACKEND_DIR) not in sys.path:
         sys.path.insert(0, str(BACKEND_DIR))
 
+    # 【打包关键修复】config.py 的 upload_dir 默认是相对路径 "uploads"，
+    # 而 chdir 已切到 .env 目录（打包后 = exe 同目录），其 uploads 是空壳 →
+    # 图片 / 全景图 / 3D 模型 / 语音全部 404（表现为列表占位图、详情破图）。
+    # pydantic-settings 大小写不敏感映射环境变量 → UPLOAD_DIR 覆盖 upload_dir，
+    # 必须在 import app 之前设置。
+    os.environ["UPLOAD_DIR"] = str(_resolve_upload_dir())
     from app.main import app                       # noqa: E402
     from fastapi.responses import FileResponse, RedirectResponse  # noqa: E402
     from fastapi.staticfiles import StaticFiles     # noqa: E402
@@ -353,6 +385,9 @@ def _run_diagnose(page: str) -> None:
     report.append(f"admin dist index.html 存在: {(ADMIN_DIST / 'index.html').exists()}")
     envp = _env_file_path()
     report.append(f".env 路径: {envp} | 存在: {envp.exists()}")
+    upload_root = _resolve_upload_dir()
+    n_files = sum(1 for p in Path(upload_root).rglob("*") if p.is_file())
+    report.append(f"上传目录(UPLOAD_DIR): {upload_root} | 含文件数: {n_files}")
     # 数据库预检
     ok, reason = _probe_database()
     report.append(f"数据库预检: {'通过' if ok else '失败'} | {reason}")
@@ -396,6 +431,11 @@ def main() -> None:
 
     _, path, _ = PAGE_CONFIG[page]
     url = f"{BASE_URL}{path}"
+
+    # [0/6] 上传目录（必须在 [4] _probe_database 之前：它 import settings 单例，
+    # 若此时尚未设置 UPLOAD_DIR，单例会固化相对路径 "uploads"，打包后指向空目录
+    # dist/uploads，导致图片/全景图/3D 模型/语音全部 404）
+    os.environ["UPLOAD_DIR"] = str(_resolve_upload_dir())
 
     # [1/6] 资源检查
     try:
