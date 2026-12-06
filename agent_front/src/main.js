@@ -22,15 +22,8 @@ import 'element-plus/es/components/loading/style/css'
 createApp(App).use(createPinia()).use(router).mount('#app')
 
 // ============================================================
-// PWA Service Worker 注册（仅生产环境）
-//   - dev 不注册：避免缓存干扰 Vite HMR 与模块预转换
-//   - import.meta.env.PROD 由 Vite 构建期常量折叠，dev 下此分支不会执行
+// PWA：Service Worker 注册已由 vite-plugin-pwa 接管
+//   build 时自动生成 sw.js / workbox-*.js，并向 index.html 注入
+//   registerSW.js 完成注册（registerType: 'autoUpdate'，新版本自动接管）。
+//   dev 环境插件默认不启用 SW，不干扰 Vite HMR。
 // ============================================================
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch((err) => {
-      // 注册失败不影响应用功能，仅退化为普通 Web 应用
-      console.warn('[PWA] Service Worker 注册失败:', err)
-    })
-  })
-}

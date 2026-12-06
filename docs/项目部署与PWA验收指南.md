@@ -66,24 +66,26 @@ ngrok 隧道（免费版）
 
 | 文件 | 作用 |
 |---|---|
-| `public/manifest.webmanifest` | 应用清单：standalone 全屏、竖屏、主题色 #2f855a、4 图标 |
-| `public/sw.js` | 手写 Service Worker（~80 行，无第三方依赖），`CACHE_VERSION = 'pwa-v1'` |
-| `public/offline.html` | 断网兜底页（PWA 安装预缓存保证离线可开） |
+| `vite.config.js` | **PWA 核心**：`vite-plugin-pwa` 插件配置（manifest 内联声明、workbox 策略） |
+| `dist/manifest.json` | 应用清单（插件生成）：standalone 全屏、竖屏、主题色 #2f855a、4 图标 |
+| `dist/sw.js` + `workbox-*.js` | Service Worker（插件生成，generateSW 模式，141 个预缓存条目） |
+| `dist/registerSW.js` | 自动注册脚本（插件 build 时注入 index.html） |
 | `public/icons/` | 192/512/maskable×2/apple-touch-180（源图 `assets/app_icon_ai.png` 缩放） |
-| `src/main.js` | 末尾 SW 注册（`import.meta.env.PROD` 才执行，dev 不注册） |
-| `index.html` | manifest 链接 + apple-touch-icon + iOS 全屏 meta |
+| `index.html` | manifest 与 registerSW 由插件自动注入；手写的 apple-touch-icon + iOS 全屏 meta 保留 |
+
+> 历史说明：PWA 最初为手写 `public/sw.js` + `manifest.webmanifest` 方案，后切换为 `vite-plugin-pwa`（0 新增运行时依赖，workbox 仅进构建链）。手写文件已删除，`public/` 下同名文件会与插件产物冲突，勿再手动放置。
 
 ### 3.2 缓存策略（三条互斥，改动前必读）
 
 | 请求 | 策略 | 原因 |
 |---|---|---|
-| `/api/*` | **Network-Only，绝不缓存** | 后端经 ngrok 中转，缓存会造成"看到旧数据" |
-| `/assets/*`、`/icons/*` | Cache-First | Vite hash 文件名不可变，永不冲突 |
-| 页面导航 | Network-First → 缓存壳 → offline.html | 在线拿最新版，断网仍可打开 |
+| `/api/*`、签名图片 URL | **Network-Only，绝不缓存**（navigateFallbackDenylist 排除） | 后端经 ngrok 中转，缓存会造成"看到旧数据" |
+| 构建产物（`assets/*`、图标等 141 条） | **预缓存**（install 时全部落 Cache Storage） | Vite hash 文件名不可变，永不冲突 |
+| 页面导航 | 精确匹配预缓存的 `index.html` 应用壳 | 断网时仍可打开页面，接口异常由前端自身提示 |
 
 ### 3.3 版本升级
 
-改任何前端代码后重新发布时：**`sw.js` 顶部的 `CACHE_VERSION` 必须手动 +1**（如 `pwa-v1` → `pwa-v2`）。activate 阶段按版本前缀清理旧缓存。不升版本会导致新壳配旧缓存。
+改任何前端代码后正常 `npm run build` 即可：产物文件名 hash 变化 → 预缓存清单变化 → SW 自动比对更新（`registerType: 'autoUpdate'`，新版本安装后自动接管），并 `cleanupOutdatedCaches` 清理旧缓存，**无需手动升版本**。
 
 ### 3.4 桌面端与 PWA 的关系
 
@@ -106,7 +108,7 @@ exe 与云端共用同一个 `agent_front/dist`。SW 在 WebView2 中注册无�
 | A5 | 竖屏锁定 | 打开后旋转手机 | 保持竖屏（manifest orientation=portrait） | ☐ |
 | A6 | 应用列表 | 设置→应用 | 「闲物焕新」出现在应用列表，可单独卸载 | ☐ |
 | A7 | 在线数据 | 打开首页/列表 | 物品列表正常加载（API 经代理可达） | ☐ |
-| A8 | 离线壳 | 开飞行模式 → 从桌面图标打开 | 显示 offline.html 兜底页（非浏览器恐龙页） | ☐ |
+| A8 | 离线壳 | 开飞行模式 → 从桌面图标打开 | 应用壳正常打开（预缓存 index.html），接口报错提示而非恐龙页 | ☐ |
 | A9 | 缓存静态资源 | 飞行模式 → 再开 | 页面壳与图标秒开（Cache-First 生效） | ☐ |
 | A10 | 恢复联网 | 关飞行模式 → 点「重新加载」 | 数据恢复加载 | ☐ |
 | A11 | API 不缓存 | 修改一条数据 → 刷新 | 列表立即反映新数据（无旧缓存干扰） | ☐ |
@@ -119,7 +121,7 @@ exe 与云端共用同一个 `agent_front/dist`。SW 在 WebView2 中注册无�
 | B1 | 添加到主屏 | Safari 打开首页 → 分享(↑) → 「添加到主屏幕」 | 取名页显示应用名与图标（apple-touch-icon） | ☐ |
 | B2 | 全屏 | 从主屏图标打开 | 无 Safari 工具栏/地址栏（apple-mobile-web-app-capable） | ☐ |
 | B3 | 状态栏 | 查看 | 状态栏样式正常（default），刘海屏内容不被裁切（viewport-fit=cover） | ☐ |
-| B4 | 离线壳 | 开飞行模式 → 从主屏打开 | 显示 offline.html（iOS Safari ≥16 对 SW 支持良好） | ☐ |
+| B4 | 离线壳 | 开飞行模式 → 从主屏打开 | 应用壳正常打开（iOS Safari ≥16 对 SW 支持良好） | ☐ |
 | B5 | 数据在线恢复 | 关飞行模式 → 重开 | 数据正常加载 | ☐ |
 | B6 | 已知限制确认 | — | iOS 无安装弹窗（必须手动分享添加）、删除主屏图标即卸载——均属预期，不算缺陷 | ☐ |
 
@@ -129,7 +131,7 @@ exe 与云端共用同一个 `agent_front/dist`。SW 在 WebView2 中注册无�
 |---|---|---|---|
 | C1 | 地址栏安装图标 | 出现「安装」图标（manifest+SW 就绪标志） | ☐ |
 | C2 | DevTools→Application→Service Workers | sw.js 状态 activated and running | ☐ |
-| C3 | DevTools→Application→Cache Storage | pwa-v1-shell 含 `/` 与 offline.html；pwa-v1-assets 随浏览增长 | ☐ |
+| C3 | DevTools→Application→Cache Storage | 存在 workbox 预缓存（含 index.html 与 icons），共 141 条 | ☐ |
 | C4 | Network 面板勾 Offline → 刷新 | 页面壳可打开，API 请求失败但不白屏 | ☐ |
 | C5 | Lighthouse → PWA 类别 | Installable=通过；无控制台报错 | ☐ |
 | C6 | 桌面 exe 回归 | 双击 `启动软件.exe` 正常运行（dist 更新后无副作用） | ☐ |

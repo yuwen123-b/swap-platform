@@ -3,6 +3,7 @@ import { defineConfig, loadEnv } from 'vite'
 import Components from 'unplugin-vue-components/vite'
 import AutoImport from 'unplugin-auto-import/vite'
 import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
+import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig(({ mode }) => {
   // base 改为环境变量驱动：
@@ -22,6 +23,47 @@ export default defineConfig(({ mode }) => {
       Components({ resolvers: [ElementPlusResolver()] }),
       // ElMessage / ElMessageBox 等函数式 API 也按需注入（含其样式）
       AutoImport({ resolvers: [ElementPlusResolver()] }),
+      // ===================== PWA（vite-plugin-pwa 接管） =====================
+      // 之前的手写 public/sw.js + manifest.webmanifest 已删除，全部由本插件生成：
+      //   - manifest.json（应用清单，注入 index.html 的 <link rel="manifest">）
+      //   - sw.js + workbox-*.js（预缓存构建产物）
+      //   - registerSW.js（自动注册脚本，build 时注入 index.html）
+      // 缓存策略：
+      //   - 所有构建产物（带 hash 的 js/css/图标）→ 预缓存 install 时全部落 Cache Storage
+      //   - 页面导航 → 精确匹配预缓存的 index.html，断网也能打开应用壳
+      //   - /api/* 与签名图片 URL → 不做任何运行时缓存，永远走网络（杜绝旧数据）
+      VitePWA({
+        registerType: 'autoUpdate', // 新版本 SW 安装后自动接管，下次访问即新版
+        manifestFilename: 'manifest.json',
+        includeAssets: ['icons/apple-touch-icon.png'],
+        manifest: {
+          name: '社区旧物互换智能体平台',
+          short_name: '闲物焕新',
+          description: '社区旧物循环 AI 平台：AI 辅助发布、智能定价、旧物互换闭环',
+          lang: 'zh-CN',
+          id: '/',
+          start_url: '/',
+          scope: '/',
+          display: 'standalone',        // 添加到主屏后全屏运行、无浏览器地址栏
+          orientation: 'portrait',
+          theme_color: '#2f855a',
+          background_color: '#ffffff',
+          icons: [
+            { src: '/icons/pwa-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+            { src: '/icons/pwa-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+            { src: '/icons/pwa-maskable-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+            { src: '/icons/pwa-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          ],
+        },
+        workbox: {
+          // Three.js 等 chunk 体积大，默认 2MB 上限会把它们排除在预缓存外导致离线白屏
+          maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+          // SPA 导航回退：断网时用预缓存的 index.html 打开应用壳（由前端自身提示接口异常）
+          navigateFallback: '/index.html',
+          navigateFallbackDenylist: [/^\/api\//, /^\/uploads\//],
+          cleanupOutdatedCaches: true, // 新版本上线后清掉旧缓存
+        },
+      }),
     ],
     build: {
       // 移动端基线：iOS 14 / Safari 14 / Chrome 87 起完整支持本项目用到的
